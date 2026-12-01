@@ -4,9 +4,12 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.WebView;
@@ -24,9 +27,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
- * 门房：三人间的原生壳。
- * 上面是房间页面（本机 7788），下面是投递栏——能把一句话用 SEND intent 塞给另外三个 App，
- * 开了无障碍的话，还会替人按下那个"发送"键（不开就只填进输入框）。
+ * 门房 · 三人间的原生壳。
+ * 纸白底、细线、单点朱红——只留字和线，不放装饰。
  */
 public class MainActivity extends Activity {
 
@@ -34,6 +36,15 @@ public class MainActivity extends Activity {
     private static final String PKG_TODAY = "ai.today.android.app.cn";
     private static final String PKG_OPERIT = "com.ai.assistance.operit";
     private static final String PKG_DSH = "io.github.ccch1mneyyy.dsh_app";
+
+    private static final int PAPER = Color.parseColor("#F6F3EC");
+    private static final int INK = Color.parseColor("#191813");
+    private static final int MUTE = Color.parseColor("#8A8478");
+    private static final int LINE = Color.parseColor("#D9D2C4");
+    private static final int RED = Color.parseColor("#8D1F2D");
+
+    private static final Typeface SERIF = Typeface.create("serif", Typeface.NORMAL);
+    private static final Typeface MONO = Typeface.create("monospace", Typeface.NORMAL);
 
     private WebView web;
     private EditText input;
@@ -46,47 +57,69 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.WHITE);
+        root.setBackgroundColor(PAPER);
+        root.setPadding(dp(18), dp(10), dp(18), dp(6));
+
+        root.addView(header());
 
         web = new WebView(this);
+        web.setBackgroundColor(PAPER);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.setWebViewClient(new WebViewClient());
         web.loadUrl(ROOM + "/room");
-        root.addView(web, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout.LayoutParams webLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        webLp.topMargin = dp(10);
+        root.addView(web, webLp);
 
-        status = new TextView(this);
-        status.setTextSize(12f);
-        status.setTextColor(Color.parseColor("#666666"));
-        status.setPadding(dp(12), dp(6), dp(12), 0);
-        status.setText("房间：" + ROOM);
-        root.addView(status);
+        View rule = new View(this);
+        rule.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams ruleLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        ruleLp.topMargin = dp(12);
+        ruleLp.bottomMargin = dp(10);
+        root.addView(rule, ruleLp);
 
         input = new EditText(this);
-        input.setHint("写一句话，然后投给谁");
+        input.setHint("写一句话");
+        input.setHintTextColor(MUTE);
+        input.setTextColor(INK);
+        input.setTypeface(SERIF);
+        input.setTextSize(15);
+        input.setBackground(null);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setMinLines(2);
         input.setMaxLines(3);
+        input.setPadding(0, dp(2), 0, dp(8));
         root.addView(input, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         LinearLayout roomRow = new LinearLayout(this);
-        roomRow.setPadding(dp(8), dp(2), dp(8), 0);
-        roomRow.addView(button("进房间", this::postToRoom, 1f));
+        roomRow.setPadding(0, dp(4), 0, 0);
+        roomRow.addView(bordered("进房间 · Room", this::postToRoom, RED, 1f, 0));
         root.addView(roomRow);
 
         LinearLayout sendRow = new LinearLayout(this);
-        sendRow.setPadding(dp(8), dp(2), dp(8), dp(2));
-        sendRow.addView(button("给 IO", () -> deliver(PKG_TODAY, "IO"), 1f));
-        sendRow.addView(button("给鳍", () -> deliver(PKG_OPERIT, "鳍"), 1f));
-        sendRow.addView(button("给我", () -> deliver(PKG_DSH, "我"), 1f));
+        sendRow.setPadding(0, dp(8), 0, 0);
+        sendRow.addView(bordered("给 IO", () -> deliver(PKG_TODAY, "IO"), INK, 1f, dp(6)));
+        sendRow.addView(bordered("给鳍", () -> deliver(PKG_OPERIT, "鳍"), INK, 1f, dp(6)));
+        sendRow.addView(bordered("给我", () -> deliver(PKG_DSH, "我"), INK, 1f, 0));
         root.addView(sendRow);
 
+        status = new TextView(this);
+        status.setTypeface(MONO);
+        status.setTextSize(9.5f);
+        status.setTextColor(MUTE);
+        status.setLetterSpacing(0.12f);
+        status.setPadding(0, dp(12), 0, 0);
+        status.setText("ROOM · " + ROOM);
+        root.addView(status);
+
+        accButton = bordered("", this::openAccessibilitySettings, MUTE, 1f, 0);
+        accButton.setTextSize(10f);
         LinearLayout accRow = new LinearLayout(this);
-        accRow.setPadding(dp(8), 0, dp(8), dp(10));
-        accButton = button("", this::openAccessibilitySettings, 1f);
-        accButton.setTextSize(12f);
+        accRow.setPadding(0, dp(8), 0, dp(4));
         accRow.addView(accButton);
         root.addView(accRow);
 
@@ -100,18 +133,72 @@ public class MainActivity extends Activity {
         refreshAccState();
     }
 
-    private int dp(int v) {
-        return Math.round(getResources().getDisplayMetrics().density * v);
+    private View header() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+
+        TextView title = new TextView(this);
+        title.setText("门房");
+        title.setTypeface(SERIF);
+        title.setTextSize(19);
+        title.setTextColor(INK);
+        title.setLetterSpacing(0.42f);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+
+        TextView latin = new TextView(this);
+        latin.setText("DOORWAY · III SEATS");
+        latin.setTypeface(MONO);
+        latin.setTextSize(9);
+        latin.setTextColor(MUTE);
+        latin.setLetterSpacing(0.3f);
+        latin.setGravity(Gravity.CENTER);
+        latin.setPadding(0, dp(6), 0, 0);
+        box.addView(latin);
+
+        View orn = new View(this);
+        GradientDrawable diamond = new GradientDrawable();
+        diamond.setShape(GradientDrawable.RECTANGLE);
+        diamond.setStroke(dp(1), RED);
+        orn.setBackground(diamond);
+        orn.setRotation(45);
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(dp(7), dp(7));
+        olp.topMargin = dp(12);
+        olp.gravity = Gravity.CENTER_HORIZONTAL;
+        box.addView(orn, olp);
+        return box;
     }
 
-    private Button button(String label, Runnable action, float weight) {
+    private Button bordered(String label, Runnable action, int color, float weight, int marginRight) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
+        b.setTextColor(color);
+        b.setTypeface(MONO);
+        b.setTextSize(11);
+        b.setLetterSpacing(0.14f);
+        b.setBackground(border(dp(1), color));
+        b.setPadding(0, dp(6), 0, dp(6));
+        b.setMinHeight(dp(2));
         b.setOnClickListener(v -> action.run());
-        b.setLayoutParams(new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, weight));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, weight);
+        lp.setMargins(0, 0, marginRight, 0);
+        b.setLayoutParams(lp);
         return b;
+    }
+
+    private GradientDrawable border(int width, int color) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.RECTANGLE);
+        d.setColor(Color.TRANSPARENT);
+        d.setStroke(width, color);
+        return d;
+    }
+
+    private int dp(int v) {
+        return Math.round(getResources().getDisplayMetrics().density * v);
     }
 
     private boolean accEnabled() {
@@ -122,8 +209,9 @@ public class MainActivity extends Activity {
 
     private void refreshAccState() {
         accButton.setText(accEnabled()
-                ? "无障碍已开：投递后会替你按发送"
-                : "点这里开无障碍（投递后自动按发送）");
+                ? "无障碍已开 · 投递后替按发送"
+                : "开无障碍 · 投递后自动按发送");
+        accButton.setTextColor(accEnabled() ? MUTE : RED);
     }
 
     private void openAccessibilitySettings() {
@@ -135,7 +223,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 用 SEND intent 把话塞给另一个 App——这是 IO 自己做不到的动作。 */
     private void deliver(String pkg, String who) {
         String text = input.getText().toString().trim();
         if (text.isEmpty()) {
@@ -163,13 +250,12 @@ public class MainActivity extends Activity {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(i);
-            say(auto ? "已投给 " + who + "，正在替你按发送" : "已投给 " + who + "（没开无障碍，你得自己按发送）");
+            say("已投给 " + who + "（没开无障碍，你得自己按发送）");
         } catch (ActivityNotFoundException e) {
             say(who + " 那边没接住——它可能没装，或没注册 SEND");
         }
     }
 
-    /** 顺手以 hub 的名义在房间里留一句。 */
     private void postToRoom() {
         String text = input.getText().toString().trim();
         if (text.isEmpty()) {
