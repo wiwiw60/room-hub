@@ -23,6 +23,12 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0"
 
+      - name: Restore signing key
+        run: |
+          echo "${{ secrets.HUB_KEYSTORE_B64 }}" | base64 -d > keystore.jks
+          echo "KEYSTORE_FILE=$PWD/keystore.jks" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASS=${{ secrets.HUB_KEYSTORE_PASS }}" >> "$GITHUB_ENV"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'

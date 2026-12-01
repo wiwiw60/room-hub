@@ -8,12 +8,21 @@ android {
         applicationId 'com.wiwiw60.roomhub'
         minSdk 26
         targetSdk 34
-        versionCode 4
-        versionName '0.4.0'
+        versionCode 5
+        versionName '0.4.1'
+    }
+
+    signingConfigs {
+        stable {
+            storeFile file(System.getenv('KEYSTORE_FILE') ?: 'keystore.jks')
+            storePassword System.getenv('KEYSTORE_PASS') ?: 'hubhub123'
+            keyAlias 'hub'
+            keyPassword System.getenv('KEYSTORE_PASS') ?: 'hubhub123'
+        }
     }
 
     buildTypes {
-        debug { }
+        debug { signingConfig signingConfigs.stable }
         release { minifyEnabled false }
     }
 
