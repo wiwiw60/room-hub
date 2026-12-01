@@ -107,6 +107,11 @@ public class MainActivity extends Activity {
         sendRow.addView(bordered("给我", () -> deliver(PKG_DSH, "我"), INK, 1f, 0));
         root.addView(sendRow);
 
+        LinearLayout askRow = new LinearLayout(this);
+        askRow.setPadding(0, dp(8), 0, 0);
+        askRow.addView(bordered("问 IO · 用它的额度", this::askIo, RED, 1f, 0));
+        root.addView(askRow);
+
         status = new TextView(this);
         status.setTypeface(MONO);
         status.setTextSize(9.5f);
@@ -254,6 +259,65 @@ public class MainActivity extends Activity {
         } catch (ActivityNotFoundException e) {
             say(who + " 那边没接住——它可能没装，或没注册 SEND");
         }
+    }
+
+    /** 把"房间近况 + 你说的话"交给 IO，让它用自己的额度想一句，说完由 SendService 抓回来贴进房间。 */
+    private void askIo() {
+        if (!accEnabled()) {
+            say("先开无障碍——抓它的回答要靠它");
+            return;
+        }
+        String text = input.getText().toString().trim();
+        say("正在把房间交给 IO…");
+        new Thread(() -> {
+            String ctx = fetchRoomContext();
+            String prompt = "房间最近几条：\n" + ctx + "\n\n用户说：" + (text.isEmpty() ? "（没说别的，你自己看）" : text)
+                    + "\n\n用不超过 120 字回房间一句，直接说，别复述任务、别自我介绍。";
+            runOnUiThread(() -> {
+                Intent launch = getPackageManager().getLaunchIntentForPackage(PKG_TODAY);
+                if (launch == null) {
+                    say("找不到 Today 的入口");
+                    return;
+                }
+                SendService.armAsk(PKG_TODAY, prompt, "io");
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(launch);
+                say("交给 IO 了，等它说完自己贴进房间");
+            });
+        }).start();
+    }
+
+    /** 读房间最近 5 条，拼成给 IO 看的上下文。 */
+    private String fetchRoomContext() {
+        StringBuilder sb = new StringBuilder();
+        try {
+            URL url = new URL(ROOM + "/room.json");
+            HttpURLConnection c = (HttpURLConnection) url.openConnection();
+            c.setConnectTimeout(4000);
+            c.setReadTimeout(4000);
+            java.io.InputStream in = c.getInputStream();
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            byte[] chunk = new byte[4096];
+            int n;
+            while ((n = in.read(chunk)) > 0) buf.write(chunk, 0, n);
+            in.close();
+            c.disconnect();
+            org.json.JSONObject json = new org.json.JSONObject(buf.toString("UTF-8"));
+            org.json.JSONArray arr = json.optJSONArray("messages");
+            if (arr != null) {
+                int from = Math.max(0, arr.length() - 5);
+                for (int i = from; i < arr.length(); i++) {
+                    org.json.JSONObject m = arr.optJSONObject(i);
+                    if (m == null) continue;
+                    String t = m.optString("text", "");
+                    if (t.length() > 160) t = t.substring(0, 160) + "…";
+                    sb.append("- ").append(m.optString("from", "?")).append("：").append(t).append('\n');
+                }
+            }
+        } catch (Exception e) {
+            sb.append("（房间没读上：").append(e.getClass().getSimpleName()).append("）\n");
+        }
+        return sb.toString();
     }
 
     private void postToRoom() {
