@@ -86,7 +86,7 @@ public class SendService extends AccessibilityService {
             return;
         }
 
-        if (askMode) baseline = collectTexts(root);
+        if (askMode) baseline = new HashSet<>(collectTexts(root));
 
         Bundle args = new Bundle();
         args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, armedText);
