@@ -85,7 +85,7 @@ public class MainActivity extends Activity {
 
         LinearLayout accRow = new LinearLayout(this);
         accRow.setPadding(dp(8), 0, dp(8), dp(10));
-        accButton = button("", v -> openAccessibilitySettings(), 1f);
+        accButton = button("", this::openAccessibilitySettings, 1f);
         accButton.setTextSize(12f);
         accRow.addView(accButton);
         root.addView(accRow);
