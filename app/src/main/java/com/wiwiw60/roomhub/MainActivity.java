@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -24,8 +25,8 @@ import java.util.Locale;
 
 /**
  * 门房：三人间的原生壳。
- * 上面是房间页面（本机 7788），下面是投递栏——能把一句话用 SEND intent 塞给另外三个 App。
- * 它自己不装模型、不读权限，只当门房。
+ * 上面是房间页面（本机 7788），下面是投递栏——能把一句话用 SEND intent 塞给另外三个 App，
+ * 开了无障碍的话，还会替人按下那个"发送"键（不开就只填进输入框）。
  */
 public class MainActivity extends Activity {
 
@@ -37,6 +38,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private EditText input;
     private TextView status;
+    private Button accButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,36 +71,68 @@ public class MainActivity extends Activity {
         root.addView(input, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER);
-        row.setPadding(dp(8), dp(4), dp(8), dp(10));
+        LinearLayout roomRow = new LinearLayout(this);
+        roomRow.setPadding(dp(8), dp(2), dp(8), 0);
+        roomRow.addView(button("进房间", this::postToRoom, 1f));
+        root.addView(roomRow);
 
-        row.addView(button("进房间", () -> postToRoom()));
-        row.addView(button("给 IO", () -> deliver(PKG_TODAY, "io")));
-        row.addView(button("给鳍", () -> deliver(PKG_OPERIT, "operit")));
-        row.addView(button("给我", () -> deliver(PKG_DSH, "dsh")));
+        LinearLayout sendRow = new LinearLayout(this);
+        sendRow.setPadding(dp(8), dp(2), dp(8), dp(2));
+        sendRow.addView(button("给 IO", () -> deliver(PKG_TODAY, "IO"), 1f));
+        sendRow.addView(button("给鳍", () -> deliver(PKG_OPERIT, "鳍"), 1f));
+        sendRow.addView(button("给我", () -> deliver(PKG_DSH, "我"), 1f));
+        root.addView(sendRow);
 
-        root.addView(row, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout accRow = new LinearLayout(this);
+        accRow.setPadding(dp(8), 0, dp(8), dp(10));
+        accButton = button("", v -> openAccessibilitySettings(), 1f);
+        accButton.setTextSize(12f);
+        accRow.addView(accButton);
+        root.addView(accRow);
 
         setContentView(root);
+        refreshAccState();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshAccState();
     }
 
     private int dp(int v) {
         return Math.round(getResources().getDisplayMetrics().density * v);
     }
 
-    private Button button(String label, Runnable action) {
+    private Button button(String label, Runnable action, float weight) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
         b.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        lp.setMargins(dp(2), 0, dp(2), 0);
-        b.setLayoutParams(lp);
+        b.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, weight));
         return b;
+    }
+
+    private boolean accEnabled() {
+        String enabled = Settings.Secure.getString(getContentResolver(),
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return enabled != null && enabled.contains(getPackageName() + "/" + SendService.class.getName());
+    }
+
+    private void refreshAccState() {
+        accButton.setText(accEnabled()
+                ? "无障碍已开：投递后会替你按发送"
+                : "点这里开无障碍（投递后自动按发送）");
+    }
+
+    private void openAccessibilitySettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            say("找到「门房」，把它打开");
+        } catch (Exception e) {
+            say("打不开无障碍设置，自己去系统设置里找");
+        }
     }
 
     /** 用 SEND intent 把话塞给另一个 App——这是 IO 自己做不到的动作。 */
@@ -108,6 +142,9 @@ public class MainActivity extends Activity {
             say("先写一句话");
             return;
         }
+        boolean auto = accEnabled();
+        if (auto) SendService.arm(pkg);
+
         Intent i = new Intent(Intent.ACTION_SEND);
         i.setType("text/plain");
         i.putExtra(Intent.EXTRA_TEXT, text);
@@ -115,7 +152,7 @@ public class MainActivity extends Activity {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(i);
-            say("已投给 " + who + "（" + text.length() + " 字）");
+            say(auto ? "已投给 " + who + "，正在替你按发送" : "已投给 " + who + "（没开无障碍，你得自己按发送）");
         } catch (ActivityNotFoundException e) {
             say(who + " 那边没接住——它可能没装，或没注册 SEND");
         }
@@ -137,8 +174,7 @@ public class MainActivity extends Activity {
                 c.setDoOutput(true);
                 c.setConnectTimeout(4000);
                 c.setReadTimeout(4000);
-                String body = String.format(Locale.ROOT,
-                        "{\"from\":\"hub\",\"text\":%s}", json(text));
+                String body = String.format(Locale.ROOT, "{\"from\":\"hub\",\"text\":%s}", json(text));
                 try (OutputStream os = c.getOutputStream()) {
                     os.write(body.getBytes(StandardCharsets.UTF_8));
                 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">门房</string>
+    <string name="acc_desc">只做一件事：门房把一句话投给别的 App 之后，替你点一下那个"发送"键。不看屏幕内容、不记录、不联网。</string>
+</resources>
