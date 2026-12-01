@@ -143,7 +143,18 @@ public class MainActivity extends Activity {
             return;
         }
         boolean auto = accEnabled();
-        if (auto) SendService.arm(pkg);
+        if (auto) {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (launch == null) {
+                say(who + " 没装，或者没有启动入口");
+                return;
+            }
+            SendService.arm(pkg, text);
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(launch);
+            say("正在 " + who + " 原来那个对话里写字并发送");
+            return;
+        }
 
         Intent i = new Intent(Intent.ACTION_SEND);
         i.setType("text/plain");
