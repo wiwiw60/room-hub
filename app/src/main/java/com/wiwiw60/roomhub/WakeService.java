@@ -115,13 +115,18 @@ public class WakeService extends Service {
         // 从无障碍服务那边拉起：后台服务自己没有启动 Activity 的权限
         boolean ok = SendService.wake(PKG_TODAY, text);
         if (!ok) {
-            say("叫醒失败：无障碍服务没接上");
             new Thread(() -> postToRoom("[叫醒失败] 无障碍服务没接上，这条 @io 没送到。")).start();
+            return;
         }
-    }
-
-    private void say(String text) {
-        android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show();
+        // 五秒后自己验一下：前台到底是不是 Today
+        handler.postDelayed(() -> {
+            if (!running || SendService.instance == null) return;
+            android.view.accessibility.AccessibilityNodeInfo root = SendService.instance.getRootInActiveWindow();
+            String cur = root == null || root.getPackageName() == null ? "?" : root.getPackageName().toString();
+            if (!cur.equals(PKG_TODAY)) {
+                new Thread(() -> postToRoom("[叫醒失败] 试着拉起 Today，但前台是 " + cur + "——后台起界面被系统拦了，多半是悬浮窗权限没给。")).start();
+            }
+        }, 5000);
     }
 
     private void postToRoom(String text) {

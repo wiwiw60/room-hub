@@ -230,6 +230,21 @@ public class MainActivity extends Activity {
         accButton.setTextColor(accEnabled() ? MUTE : RED);
     }
 
+    /** 悬浮窗权限：有了它，后台服务才允许把一个 App 拉到前台。 */
+    private boolean overlayOk() {
+        return android.provider.Settings.canDrawOverlays(this);
+    }
+
+    private void askOverlay() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    android.net.Uri.parse("package:" + getPackageName())));
+            say("给「门房」打开悬浮窗权限——叫醒靠它才不被拦");
+        } catch (Exception e) {
+            say("打不开悬浮窗设置，去系统设置里找「显示在其他应用上层」");
+        }
+    }
+
     private void openAccessibilitySettings() {
         try {
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
@@ -276,6 +291,10 @@ public class MainActivity extends Activity {
     private void toggleWake() {
         if (!accEnabled()) {
             say("先开无障碍——叫醒得靠它打字");
+            return;
+        }
+        if (!overlayOk()) {
+            askOverlay();
             return;
         }
         if (wakeOn) {
