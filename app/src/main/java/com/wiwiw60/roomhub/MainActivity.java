@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     private EditText input;
     private TextView status;
     private Button accButton;
+    private boolean wakeOn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -106,6 +107,11 @@ public class MainActivity extends Activity {
         sendRow.addView(bordered("给鳍", () -> deliver(PKG_OPERIT, "鳍"), INK, 1f, dp(6)));
         sendRow.addView(bordered("给我", () -> deliver(PKG_DSH, "我"), INK, 1f, 0));
         root.addView(sendRow);
+
+        LinearLayout wakeRow = new LinearLayout(this);
+        wakeRow.setPadding(0, dp(8), 0, 0);
+        wakeRow.addView(bordered("叫醒服务 · 开/关", this::toggleWake, INK, 1f, 0));
+        root.addView(wakeRow);
 
         LinearLayout askRow = new LinearLayout(this);
         askRow.setPadding(0, dp(8), 0, 0);
@@ -258,6 +264,23 @@ public class MainActivity extends Activity {
             say("已投给 " + who + "（没开无障碍，你得自己按发送）");
         } catch (ActivityNotFoundException e) {
             say(who + " 那边没接住——它可能没装，或没注册 SEND");
+        }
+    }
+
+    /** 叫醒服务：开则常驻盯房间，@io 就把 Today 顶到前台。 */
+    private void toggleWake() {
+        if (!accEnabled()) {
+            say("先开无障碍——叫醒得靠它打字");
+            return;
+        }
+        if (wakeOn) {
+            stopService(new Intent(this, WakeService.class));
+            wakeOn = false;
+            say("叫醒服务已关");
+        } else {
+            startForegroundService(new Intent(this, WakeService.class));
+            wakeOn = true;
+            say("叫醒服务已开：有人 @io 就把 Today 叫到眼前");
         }
     }
 
