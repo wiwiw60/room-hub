@@ -1,6 +1,7 @@
 package com.wiwiw60.roomhub;
 
 import android.accessibilityservice.AccessibilityService;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,6 +32,7 @@ public class SendService extends AccessibilityService {
     private static volatile String armedPkg;
     private static volatile String armedText;
     private static volatile long armedAt;
+    private static volatile SendService instance;
     private static volatile boolean askMode;
     private static volatile String askFrom;
 
@@ -56,6 +58,28 @@ public class SendService extends AccessibilityService {
         armedAt = System.currentTimeMillis();
         askMode = true;
         askFrom = from;
+    }
+
+    @Override
+    protected void onServiceConnected() {
+        super.onServiceConnected();
+        instance = this;
+    }
+
+    /** 让无障碍服务去拉起 App —— 后台服务没这个特权，它会拒。 */
+    public static boolean wake(String pkg, String text) {
+        SendService svc = instance;
+        if (svc == null) return false;
+        arm(pkg, text);
+        try {
+            Intent i = svc.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) return false;
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            svc.startActivity(i);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     @Override
@@ -254,5 +278,11 @@ public class SendService extends AccessibilityService {
     @Override
     public void onInterrupt() {
         clear();
+    }
+
+    @Override
+    public void onDestroy() {
+        instance = null;
+        super.onDestroy();
     }
 }

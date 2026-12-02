@@ -112,11 +112,8 @@ public class WakeService extends Service {
 
     private void wakeToday(String text) {
         lastWakeAt = System.currentTimeMillis();
-        Intent launch = getPackageManager().getLaunchIntentForPackage(PKG_TODAY);
-        if (launch == null) return;
-        SendService.arm(PKG_TODAY, text);
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(launch);
+        // 从无障碍服务那边拉起：后台服务自己没有启动 Activity 的权限
+        SendService.wake(PKG_TODAY, text);
     }
 
     private static String shorten(String s, int n) {
