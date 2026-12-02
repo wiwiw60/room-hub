@@ -41,6 +41,8 @@ public class WakeService extends Service {
         startForeground(1, buildNotification());
         running = true;
         lastWakeAt = 0;
+        // 记住读到哪一条：不然每次重启都会把旧点名再叫一遍，刷屏
+        lastId = getSharedPreferences("hub", 0).getLong("lastId", 0);
         poll();
     }
 
@@ -88,6 +90,7 @@ public class WakeService extends Service {
                         long id = m.optLong("id", 0);
                         if (id <= lastId) continue;
                         lastId = Math.max(lastId, id);
+                        getSharedPreferences("hub", 0).edit().putLong("lastId", lastId).apply();
                         String from = m.optString("from", "");
                         String text = m.optString("text", "");
                         if (from.equals("io") || from.equals("hub-today")) continue;
