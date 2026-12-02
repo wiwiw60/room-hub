@@ -66,6 +66,11 @@ public class SendService extends AccessibilityService {
         instance = this;
     }
 
+    /** 无障碍服务那个实例，外层用来验前台。 */
+    public static SendService active() {
+        return instance;
+    }
+
     /** 让无障碍服务去拉起 App —— 后台服务没这个特权，它会拒。 */
     public static boolean wake(String pkg, String text) {
         SendService svc = instance;

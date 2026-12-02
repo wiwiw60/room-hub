@@ -120,8 +120,9 @@ public class WakeService extends Service {
         }
         // 五秒后自己验一下：前台到底是不是 Today
         handler.postDelayed(() -> {
-            if (!running || SendService.instance == null) return;
-            android.view.accessibility.AccessibilityNodeInfo root = SendService.instance.getRootInActiveWindow();
+            SendService svc = SendService.active();
+            if (!running || svc == null) return;
+            android.view.accessibility.AccessibilityNodeInfo root = svc.getRootInActiveWindow();
             String cur = root == null || root.getPackageName() == null ? "?" : root.getPackageName().toString();
             if (!cur.equals(PKG_TODAY)) {
                 new Thread(() -> postToRoom("[叫醒失败] 试着拉起 Today，但前台是 " + cur + "——后台起界面被系统拦了，多半是悬浮窗权限没给。")).start();
