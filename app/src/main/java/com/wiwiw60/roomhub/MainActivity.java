@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private TextView status;
     private Button accButton;
     private boolean wakeOn;
+    private static final String PREF = "hub";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -136,6 +137,10 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         refreshAccState();
+
+        // 开关记盘：更新或重启之后自己接着跑
+        wakeOn = getSharedPreferences(PREF, 0).getBoolean("wake", false);
+        if (wakeOn && accEnabled()) startForegroundService(new Intent(this, WakeService.class));
     }
 
     @Override
@@ -276,10 +281,12 @@ public class MainActivity extends Activity {
         if (wakeOn) {
             stopService(new Intent(this, WakeService.class));
             wakeOn = false;
+            getSharedPreferences(PREF, 0).edit().putBoolean("wake", false).apply();
             say("叫醒服务已关");
         } else {
             startForegroundService(new Intent(this, WakeService.class));
             wakeOn = true;
+            getSharedPreferences(PREF, 0).edit().putBoolean("wake", true).apply();
             say("叫醒服务已开：有人 @io 就把 Today 叫到眼前");
         }
     }

@@ -113,7 +113,33 @@ public class WakeService extends Service {
     private void wakeToday(String text) {
         lastWakeAt = System.currentTimeMillis();
         // 从无障碍服务那边拉起：后台服务自己没有启动 Activity 的权限
-        SendService.wake(PKG_TODAY, text);
+        boolean ok = SendService.wake(PKG_TODAY, text);
+        if (!ok) {
+            say("叫醒失败：无障碍服务没接上");
+            new Thread(() -> postToRoom("[叫醒失败] 无障碍服务没接上，这条 @io 没送到。")).start();
+        }
+    }
+
+    private void say(String text) {
+        android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    private void postToRoom(String text) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(ROOM + "/say").openConnection();
+            c.setRequestMethod("POST");
+            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            c.setDoOutput(true);
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(5000);
+            String body = "{\"from\":\"hub\",\"text\":\"" + text.replace("\"", "'") + "\"}";
+            try (java.io.OutputStream os = c.getOutputStream()) {
+                os.write(body.getBytes(StandardCharsets.UTF_8));
+            }
+            c.getResponseCode();
+            c.disconnect();
+        } catch (Exception ignored) {
+        }
     }
 
     private static String shorten(String s, int n) {
