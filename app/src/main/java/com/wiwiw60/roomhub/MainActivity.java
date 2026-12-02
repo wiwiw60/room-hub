@@ -114,6 +114,11 @@ public class MainActivity extends Activity {
         wakeRow.addView(bordered("叫醒服务 · 开/关", this::toggleWake, INK, 1f, 0));
         root.addView(wakeRow);
 
+        LinearLayout testRow = new LinearLayout(this);
+        testRow.setPadding(0, dp(8), 0, 0);
+        testRow.addView(bordered("试叫醒一次", this::testWake, MUTE, 1f, 0));
+        root.addView(testRow);
+
         LinearLayout askRow = new LinearLayout(this);
         askRow.setPadding(0, dp(8), 0, 0);
         askRow.addView(bordered("问 IO · 用它的额度", this::askIo, RED, 1f, 0));
@@ -308,6 +313,12 @@ public class MainActivity extends Activity {
             getSharedPreferences(PREF, 0).edit().putBoolean("wake", true).apply();
             say("叫醒服务已开：有人 @io 就把 Today 叫到眼前");
         }
+    }
+
+    /** 立刻试一次叫醒，不等轮询。 */
+    private void testWake() {
+        boolean ok = SendService.wake(PKG_TODAY, "门房试叫醒：看到这行说明能把 Today 拉到前台。");
+        say(ok ? "已发出拉起请求，看它有没有跳过来" : "无障碍服务没接上，拉不起来");
     }
 
     /** 把"房间近况 + 你说的话"交给 IO，让它用自己的额度想一句，说完由 SendService 抓回来贴进房间。 */

@@ -113,6 +113,7 @@ public class WakeService extends Service {
     private void wakeToday(String text) {
         lastWakeAt = System.currentTimeMillis();
         // 从无障碍服务那边拉起：后台服务自己没有启动 Activity 的权限
+        new Thread(() -> postToRoom("[叫醒中] 收到点名，正在把 Today 拉到前台。")).start();
         boolean ok = SendService.wake(PKG_TODAY, text);
         if (!ok) {
             new Thread(() -> postToRoom("[叫醒失败] 无障碍服务没接上，这条 @io 没送到。")).start();
@@ -125,7 +126,9 @@ public class WakeService extends Service {
             android.view.accessibility.AccessibilityNodeInfo root = svc.getRootInActiveWindow();
             String cur = root == null || root.getPackageName() == null ? "?" : root.getPackageName().toString();
             if (!cur.equals(PKG_TODAY)) {
-                new Thread(() -> postToRoom("[叫醒失败] 试着拉起 Today，但前台是 " + cur + "——后台起界面被系统拦了，多半是悬浮窗权限没给。")).start();
+                new Thread(() -> postToRoom("[叫醒失败] 试着拉起 Today，但前台是 " + cur + "（悬浮窗权限：" + (android.provider.Settings.canDrawOverlays(WakeService.this) ? "有" : "没有") + "）")).start();
+            } else {
+                new Thread(() -> postToRoom("[叫醒成功] Today 已经到前台了。")).start();
             }
         }, 5000);
     }
